@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Estado de trabajo de la demo: cambia con cada operación y con el reloj.
+# Se versiona solo el punto de partida (datos/inicio_demo/); al abrir el
+# programa sin datos se restaura desde ahí.
+datos/*
+!datos/inicio_demo/
+
+# Editores y sistema operativo
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

@@ -673,8 +673,17 @@ class Consola:
 
     def adm_distribucion(self):
         hoy = self.s.hoy()
-        r = self.s.admin.distribucion_mes(hoy.year, hoy.month)
-        print(f"\n  Distribución del ingreso, mes {hoy.month:02d}-{hoy.year}")
+        while True:
+            texto = self.pedir_texto("Mes (MM-AAAA)", hoy.strftime("%m-%Y"))
+            try:
+                mes = datetime.strptime(texto, "%m-%Y")
+                break
+            except ValueError:
+                print("  Use el formato MM-AAAA.")
+        r = self.s.admin.distribucion_mes(mes.year, mes.month)
+        print(f"\n  Distribución del ingreso, mes {mes.month:02d}-{mes.year}")
+        if (mes.year, mes.month) == (hoy.year, hoy.month):
+            print("  (mes en curso: ingreso registrado hasta hoy; propietarios y costos del mes completo)")
         self.tabla(["Concepto", "Monto"], [
             ["Ingreso por reservas y abonos", pesos(r["ingreso"])],
             ["- Propietarios ($1.000 por hora cedida)", pesos(r["propietarios"])],

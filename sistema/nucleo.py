@@ -12,9 +12,10 @@ import math
 import os
 from datetime import timedelta
 
-from . import config
+from . import config, demo
 from .colocacion import MotorColocacion
 from .errores import ErrorNegocio
+from .indicadores import Indicadores
 from .modelo import Estado, Evento, Segmento, SolicitudRechazada
 from .pool import Pool
 from .repositorio import Repositorio
@@ -44,8 +45,15 @@ TIPO_EVENTO_SEGMENTO = {
 
 class Sistema:
     def __init__(self, carpeta_datos):
+        self.carpeta = carpeta_datos
         self.repo = Repositorio(carpeta_datos)
         self.reloj = Reloj(os.path.join(carpeta_datos, "reloj.json"))
+        # Modo demo: si hay punto de partida guardado y el reloj no está fijado,
+        # se arranca en el momento de la demo y no en la hora real (que puede
+        # quedar fuera del período que cubren los datos).
+        inicio = demo.momento_inicio(carpeta_datos)
+        if inicio is not None and not self.reloj.es_simulado:
+            self.reloj.fijar(inicio)
         self.supervivencia = Supervivencia(RUTA_SUPERVIVENCIA)
         self.tarifas = Tarifario()
         self.pool = Pool(self.repo)
@@ -53,9 +61,26 @@ class Sistema:
         self.propietario = ServicioPropietario(self)
         self.cliente = ServicioCliente(self)
         self.admin = ServicioAdministrador(self)
+        self.indicadores = Indicadores(self)
         self.guardado_automatico = True     # el generador de datos lo desactiva para ir más rápido
+        # Aumenta con cada operación guardada: el dashboard lo usa para saber
+        # que los datos cambiaron y recalcular sin intervención del usuario.
+        self.version = 0
 
     # =============================================================== básicos
+    @property
+    def es_demo(self):
+        return demo.hay_demo(self.carpeta)
+
+    def reiniciar_demo(self):
+        """Vuelve datos y reloj al punto de partida de la demo. El mismo objeto
+        Sistema se recarga, así las pantallas que lo usan no quedan apuntando
+        a datos viejos; la versión sigue subiendo para invalidar cachés."""
+        demo.restaurar(self.carpeta)
+        version = self.version
+        self.__init__(self.carpeta)
+        self.version = version + 1
+
     def ahora(self):
         return self.reloj.ahora()
 
@@ -63,6 +88,7 @@ class Sistema:
         return self.ahora().date()
 
     def guardar(self):
+        self.version += 1
         if self.guardado_automatico:
             self.repo.guardar()
 
